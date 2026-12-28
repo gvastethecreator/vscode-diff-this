@@ -10,7 +10,7 @@ The **Release** workflow starts from **Actions → Release → Run workflow**. D
 
 1. Run `pnpm install --frozen-lockfile`.
 2. Run `pnpm run quality`.
-3. Run desktop integration on VS Code 1.134 and current stable.
+3. Run desktop integration on VS Code 1.90 and current stable.
 4. Run `pnpm run test:web`.
 5. Run `pnpm run vsix` and `pnpm run inspect:vsix`.
 6. Run `pnpm run test:vsix` against the final bytes.

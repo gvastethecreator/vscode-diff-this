@@ -5,7 +5,7 @@
 
 ## Status
 
-Release candidate · Priority P1 · QDF-001 through QDF-020 implemented · QDF-021 publication gated
+0.1.3 on Marketplace and Open VSX · Priority P1
 
 ## Product summary
 
@@ -109,7 +109,7 @@ Use native VS Code primitives only: Command Palette, one scoped editor context a
 
 | Environment | Contract |
 | --- | --- |
-| VS Code desktop 1.134+ | Full command and native diff support. |
+| VS Code desktop 1.90+ | Full command and native diff support. |
 | Current desktop stable | Full support. |
 | VS Code web | Browser bundle and writable virtual-workspace support. |
 | Virtual workspace | Full support through VS Code APIs. |
@@ -156,7 +156,7 @@ Use native VS Code primitives only: Command Palette, one scoped editor context a
 
 ## Delivery status
 
-QDF-001 through QDF-020 define the implemented and locally verifiable release candidate. QDF-021 covers Marketplace/Open VSX publication, tag/release creation, and post-publication installation checks. It remains open until the user separately authorizes those remote mutations.
+QDF-001 through QDF-020 cover the implementation. For QDF-021, check each distribution channel separately. A store listing does not establish that the same version is available on GitHub.
 
 ## Definition of done
 
