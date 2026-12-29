@@ -4,8 +4,6 @@ Extension id: `gvastethecreator.diff-this`.
 
 Publication is a separate, explicitly authorized step. Building or validating a release candidate does not authorize Marketplace/Open VSX publication, tags, releases, or branch deletion.
 
-The **Release** workflow starts from **Actions → Release → Run workflow**. Default input `artifact-only` does not publish.
-
 ## Release candidate gate
 
 1. Run `pnpm install --frozen-lockfile`.
@@ -19,25 +17,29 @@ The **Release** workflow starts from **Actions → Release → Run workflow**. D
 
 ## GitHub Actions
 
-1. Run **Release** with `artifact-only` from `main`.
-2. After approval, run one of `github-release`, `vscode-marketplace`, or `open-vsx`.
-3. Run one registry at a time.
+Publish to Marketplace and Open VSX. A push to `main` runs CI. Start **Actions → Release** on `main` for an approved candidate.
 
-Environments `github-release`, `vscode-marketplace`, and `open-vsx` accept `main` only. Do not store `VSCE_PAT` or `OVSX_PAT` until the owner asks to publish.
+| Input | What runs |
+| --- | --- |
+| `artifact-only` (default) | Build and test the VSIX. Download `diff-this-candidate` and check its SHA-256 before approval. |
+| `github-release` | After approval, use the candidate for this commit or build if none exists. Create the GitHub release once and sync the stores in the same job. |
+| `sync-stores` | Download the existing GitHub release and publish only missing versions. |
+| `verify-stores` | Compare each public VSIX with the GitHub download. No uploads. |
+| `verify-access` | Verify the same downloads and exchange the GitHub identity with each store. No uploads. |
 
-## Human publication gate
+Publishing a stable GitHub release from a draft also triggers the sync. Attach the original VSIX, its `.sha256` file and `release-artifact.json` before publishing. The `vX.Y.Z` tag must point to the candidate commit on `main`. A draft or prerelease does not publish to stores.
 
-After explicit approval, publish the exact reviewed VSIX to the Visual Studio Marketplace and Open VSX, create the matching GitHub Release, then install each public listing and exercise all five commands. Record listing URLs and artifact hashes.
+A matching version is a successful no-op. A different checksum, an unknown listing or a registry error fails the job. Resolve the cause before running `sync-stores`. Never move a tag or replace published files.
 
-Marketplace: upload the exact verified VSIX at [Marketplace management](https://marketplace.visualstudio.com/manage).
+### Trusted publishing
 
-Open VSX:
+Register `gvastethecreator` as the GitHub owner, `vscode-diff-this` as the repository, `release.yml` as the workflow and `github-release` as the environment in [Marketplace → Trusted Publishing](https://marketplace.visualstudio.com/manage/publishers/gvastethecreator). In [Open VSX → Trusted Publishers](https://open-vsx.org/user-settings/trusted-publishers), select GitHub Actions and use the same fields with namespace `gvastethecreator` and extension `diff-this`.
 
-```powershell
-pnpm exec ovsx publish .\diff-this.vsix -p $env:OVSX_PAT
-```
+Limit the `github-release` environment to the `main` branch and `v*.*.*` release tags. Run `verify-access` after setup. The workflow uses short-lived OIDC credentials. It needs no personal tokens.
 
-Never place a PAT in a command, an issue, a log, or a document.
+## Public check
+
+Install each public download, run all five comparison commands, and record the listing URLs and artifact hashes.
 
 ## Rollback
 
