@@ -5,6 +5,8 @@
 
 **Compare selections, files, and clipboard text in VS Code's native diff editor.**
 
+[Try the interactive demo](https://diff-this.gvaste.dev/)
+
 <p align="center">
   <a href="https://github.com/gvastethecreator/vscode-diff-this/releases"><img alt="Release" src="https://shieldcn.dev/github/gvastethecreator/vscode-diff-this/release.png?size=xs&color=111111" /></a>
   <a href="https://github.com/gvastethecreator/vscode-diff-this/releases/latest"><img alt="Download VSIX" src="https://shieldcn.dev/badge/download-vsix-abcde3.png?size=xs&logo=ri%3ATbBrandVscode&color=111111" /></a>

@@ -1,6 +1,6 @@
 # Compatibility
 
-Diff This 0.1.3 requires VS Code 1.90.0 or later. The [release commit passed desktop tests](https://github.com/gvastethecreator/vscode-diff-this/actions/runs/51881812492) on 1.90.0, Stable and Insiders. The same run checked the web host and installed VSIX.
+Diff This requires VS Code 1.90.0 or later. The [0.1.3 release commit passed desktop tests](https://github.com/gvastethecreator/vscode-diff-this/actions/runs/51881812492) on 1.90.0, Stable and Insiders. The same run checked the web host and installed VSIX.
 
 ## Historical evidence for 0.1.0
 
