@@ -62,7 +62,11 @@ async function run() {
   const registered = await vscode.commands.getCommands(true);
   for (const id of Object.values(commands)) assert.ok(registered.includes(id), `${id} was not registered.`);
 
+  const captureLens = async () => (await vscode.commands.executeCommand("vscode.executeCodeLensProvider", source.document.uri))
+    .find(lens => lens.command?.command === "diffThis.clearLeft");
+  assert.equal((await captureLens()).range.start.line, 0);
   await source.edit((builder) => builder.replace(selection(source.document, "alpha"), "changed"));
+  assert.equal(await captureLens(), undefined, "A source edit must remove the obsolete marker.");
   source.selection = selection(source.document, "changed");
   await vscode.commands.executeCommand(commands.selectionLeft);
   let diff = await activeDiff();

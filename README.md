@@ -32,7 +32,7 @@ Install **Diff This** from the VS Code Marketplace, or install the `.vsix` packa
 
 ## Use
 
-Select text and run **Diff This: Use Selection as Left Side**. The pin in the editor title lets you inspect the source, capture time and size without showing the text. Select another snippet and choose **Compare Selection with Left Side**. In the native diff, use **Swap Comparison Sides** to reverse the comparison. Clear the capture from the pin menu when you are done.
+Select text and run **Diff This: Use Selection as Left Side**. The pin in the editor title lets you inspect the source, capture time and size without showing the text. Look for the highlighted source and **Clear capture** above it. Editing the source removes the highlight and keeps the saved text available. Select another snippet and choose **Compare Selection with Left Side**. In the native diff, use **Swap Comparison Sides** to reverse the comparison. Clear the capture from the pin menu when you are done.
 
 Open the Command Palette and run a **Diff This** command. **Compare Selection with Clipboard** is also available from the editor context menu.
 

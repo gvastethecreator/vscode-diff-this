@@ -162,6 +162,12 @@ QDF-001 through QDF-020 cover the implementation. For QDF-021, check each distri
 
 Implementation is complete when final source and media bytes pass unit, type, dual-bundle, performance, desktop minimum/current, web, VSIX inspection, and clean-profile installed-VSIX checks. Publication is complete only after QDF-021 receives explicit authorization and both public listings are verified.
 
+## Editor and website
+
+Decorate the captured ranges and offer a Clear capture CodeLens. Remove the marker after a successful comparison, replacement, source edit, close or clear. The stored left snapshot remains independent of the marker.
+
+The English and Spanish website includes a self-contained demo, a saved language choice and a localized share image. The web demo and extension share the same icon in the Color My Workspaces palette.
+
 ## Accepted PR implementation
 
 Compare Visible Editors captures exactly two distinct whole text buffers, including unsaved edits. Only active plain text tabs in visible groups are eligible. Columns determine left and right; more than two candidates require an explicit two-document choice. Inspect Left Capture shows its origin label, UTF-8 size and capture time. Clear Left Capture releases it. Swap Comparison Sides operates only on a comparison whose snapshots belong to Diff This.

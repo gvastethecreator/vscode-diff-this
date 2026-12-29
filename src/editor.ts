@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { COMMAND_ACTIONS, type DiffThisCommand } from "./commands.ts";
+import { COMMANDS, COMMAND_ACTIONS, type DiffThisCommand } from "./commands.ts";
 import { buildDiffTitle, buildDocumentLabels } from "./core/labels.ts";
 import { assessSourceSize } from "./core/limits.ts";
 import {
@@ -29,6 +29,7 @@ export class DiffThisController implements vscode.Disposable {
   readonly #provider = new DiffThisContentProvider(this.#store);
   readonly #openSnapshotIds = new Map<string, string>();
   #leftSnapshotId: string | undefined;
+  #leftMarker: vscode.Disposable | undefined;
   #cleanupTimer: ReturnType<typeof setTimeout> | undefined;
   #statusMessage: vscode.Disposable | undefined;
   #pending: Promise<void> = Promise.resolve();
@@ -104,7 +105,48 @@ export class DiffThisController implements vscode.Disposable {
     }
   }
 
+  #clearMarker(): void {
+    this.#leftMarker?.dispose();
+    this.#leftMarker = undefined;
+  }
+
+  #markLeft(source: vscode.TextDocument, ranges: vscode.Range[]): void {
+    const highlight = vscode.window.createTextEditorDecorationType({
+      backgroundColor: new vscode.ThemeColor("editor.findMatchHighlightBackground"),
+      rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
+    });
+    const paint = () => {
+      for (const editor of vscode.window.visibleTextEditors) {
+        if (editor.document === source) editor.setDecorations(highlight, ranges);
+      }
+    };
+    const first = ranges[0];
+    const lastLine = first.end.line - (first.end.character === 0 ? 1 : 0);
+    const label = ranges.length > 1 ? ranges.length + " selections"
+      : first.start.line === lastLine ? "line " + (lastLine + 1)
+      : `lines ${first.start.line + 1}–${lastLine + 1}`;
+    this.#leftMarker = vscode.Disposable.from(
+      highlight,
+      vscode.languages.registerCodeLensProvider({ scheme: source.uri.scheme, language: source.languageId }, {
+        provideCodeLenses: document => document === source ? [new vscode.CodeLens(new vscode.Range(first.start, first.start), {
+          title: `Left selection · ${label}   Clear capture`,
+          command: COMMANDS.clearLeft,
+          tooltip: "Clear the left side saved by Diff This",
+        })] : [],
+      }),
+      vscode.window.onDidChangeVisibleTextEditors(paint),
+      vscode.workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
+        if (document === source && contentChanges.length) this.#clearMarker();
+      }),
+      vscode.workspace.onDidCloseTextDocument(document => {
+        if (document === source) this.#clearMarker();
+      }),
+    );
+    paint();
+  }
+
   #setLeft(id: string | undefined): void {
+    this.#clearMarker();
     this.#leftSnapshotId = id;
     void vscode.commands.executeCommand("setContext", "diffThis.hasLeft", Boolean(id));
   }
@@ -276,6 +318,7 @@ export class DiffThisController implements vscode.Disposable {
       languageId: selected.document.languageId,
       sourceKind: "selection",
     };
+    const version = selected.document.version;
     if (!await this.#approveSizes([input], "Capture Anyway")) return;
     const created = this.#store.replaceRetained(this.#leftSnapshotId, input);
     if (!created.ok) {
@@ -283,6 +326,9 @@ export class DiffThisController implements vscode.Disposable {
       return;
     }
     this.#setLeft(created.snapshots[0].id);
+    if (!this.#disposed && !selected.document.isClosed && selected.document.version === version) {
+      this.#markLeft(selected.document, selected.ranges);
+    }
     this.#scheduleCleanup();
     this.#statusMessage?.dispose();
     const name = selected.documentLabel.replaceAll("$(", "\\$(");
@@ -304,7 +350,7 @@ export class DiffThisController implements vscode.Disposable {
       this.#warn(selected.reason);
       return;
     }
-    await this.#openComparison(
+    const opened = await this.#openComparison(
       {
         text: left.text,
         label: left.label,
@@ -318,6 +364,7 @@ export class DiffThisController implements vscode.Disposable {
         sourceKind: "selection",
       },
     );
+    if (opened) this.#clearMarker();
   }
 
   async #compareFileWithClipboard(): Promise<void> {
@@ -405,6 +452,7 @@ export class DiffThisController implements vscode.Disposable {
         readonly text: string;
         readonly document: vscode.TextDocument;
         readonly documentLabel: string;
+        readonly ranges: vscode.Range[];
       }
     | { readonly ok: false; readonly reason: Extract<DiffThisRejection, "no-editor" | "empty-selection" | "invalid-selection"> } {
     const editor = vscode.window.activeTextEditor;
@@ -422,6 +470,7 @@ export class DiffThisController implements vscode.Disposable {
     return {
       ok: true,
       text: selected.text,
+      ranges: selected.ranges.map(range => new vscode.Range(document.positionAt(range.start), document.positionAt(range.end))),
       document,
       documentLabel: this.#labelsForDocuments([document])[0].label,
     };

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Look for the highlighted source and Clear capture above it. Editing the source removes the highlight and keeps the saved text available.
+- Updated the extension icon to match the Color My Workspaces palette.
+
 - Inspect a retained capture from the editor title and swap sides from a Diff This comparison.
 
 ## [0.1.3] - 2026-12-25
