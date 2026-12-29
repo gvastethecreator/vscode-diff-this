@@ -14,7 +14,7 @@
 </p>
 </div>
 
-<img src="media/preview.png" alt="Diff This comparing an example TypeScript file with clipboard text" width="100%" />
+<img src="media/preview.png" alt="Diff This comparing the captured draft selection with live.ts in the native VS Code diff editor" width="100%" />
 
 ## Highlights
 
@@ -31,6 +31,8 @@ Install **Diff This** from the VS Code Marketplace, or install the `.vsix` packa
 2. In VS Code, run **Extensions: Install from VSIX...** from the Command Palette and choose the file, or run `code --install-extension diff-this.vsix` from a terminal.
 
 ## Use
+
+Select text and run **Diff This: Use Selection as Left Side**. The pin in the editor title lets you inspect the source, capture time and size without showing the text. Select another snippet and choose **Compare Selection with Left Side**. In the native diff, use **Swap Comparison Sides** to reverse the comparison. Clear the capture from the pin menu when you are done.
 
 Open the Command Palette and run a **Diff This** command. **Compare Selection with Clipboard** is also available from the editor context menu.
 

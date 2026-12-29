@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Inspect a retained capture from the editor title and swap sides from a Diff This comparison.
+
 ## [0.1.3] - 2026-12-25
 
 - Renamed the extension from Quick Diff (`quick-diff`) to Diff This (`diff-this`).

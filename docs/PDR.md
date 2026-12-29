@@ -181,3 +181,7 @@ Command identifiers:
 - `diffThis.swapSides`: Swap Comparison Sides
 - `diffThis.toggleTemporary`: Toggle Temporary Comparison
 - `diffThis.closeTemporary`: Close Temporary Comparison
+
+### Capture and comparison controls
+
+The native editor title shows Inspect Left Capture while a retained capture exists. Selecting text also offers Compare Selection with Left Side. Inspect shows the origin, capture time and byte count without the captured text. The native picker can compare the active selection or clear the capture. Cancelling keeps the capture. Swap Comparison Sides appears on Diff This comparisons only. These controls supersede the original 0.1.0 surface restrictions.

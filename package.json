@@ -78,6 +78,7 @@
       },
       {
         "command": "diffThis.compareSelectionWithLeft",
+        "icon": "$(compare-changes)",
         "title": "Compare Selection with Left Side",
         "category": "Diff This",
         "enablement": "editorHasSelection"
@@ -100,6 +101,7 @@
       },
       {
         "command": "diffThis.inspectLeft",
+        "icon": "$(pinned)",
         "title": "Inspect Left Capture",
         "category": "Diff This"
       },
@@ -110,6 +112,7 @@
       },
       {
         "command": "diffThis.swapSides",
+        "icon": "$(arrow-swap)",
         "title": "Swap Comparison Sides",
         "category": "Diff This"
       },
@@ -125,6 +128,23 @@
       }
     ],
     "menus": {
+      "editor/title": [
+        {
+          "command": "diffThis.inspectLeft",
+          "when": "diffThis.hasLeft && !inDiffEditor && editorLangId",
+          "group": "navigation@51"
+        },
+        {
+          "command": "diffThis.compareSelectionWithLeft",
+          "when": "diffThis.hasLeft && !inDiffEditor && editorHasSelection",
+          "group": "navigation@52"
+        },
+        {
+          "command": "diffThis.swapSides",
+          "when": "diffThis.comparisonActive && resourceScheme == diffthis",
+          "group": "navigation@53"
+        }
+      ],
       "editor/context": [
         {
           "command": "diffThis.compareSelectionWithClipboard",

@@ -41,7 +41,7 @@ export class DiffThisController implements vscode.Disposable {
       vscode.workspace.onDidOpenTextDocument((document) => this.#trackOpenDocument(document)),
       vscode.workspace.onDidCloseTextDocument((document) => this.#trackClosedDocument(document)),
       vscode.window.tabGroups.onDidChangeTabs((event) => this.#trackTabs(event)),
-      vscode.window.tabGroups.onDidChangeTabGroups(() => this.#updateTemporaryContext()),
+      vscode.window.tabGroups.onDidChangeTabGroups(() => this.#updateEditorContext()),
     );
     for (const [id, action] of Object.entries(COMMAND_ACTIONS)) {
       context.subscriptions.push(
@@ -49,7 +49,7 @@ export class DiffThisController implements vscode.Disposable {
       );
     }
     context.subscriptions.push(this);
-    this.#updateTemporaryContext();
+    this.#updateEditorContext();
   }
 
   run(command: DiffThisCommand, args: readonly unknown[]): Promise<void> {
@@ -66,16 +66,21 @@ export class DiffThisController implements vscode.Disposable {
     this.#statusMessage?.dispose();
     this.#statusMessage = undefined;
     this.#openSnapshotIds.clear();
-    this.#leftSnapshotId = undefined;
+    this.#setLeft(undefined);
     this.#temporary = undefined;
-    this.#updateTemporaryContext();
+    this.#updateEditorContext();
     this.#store.clear();
   }
 
   async #execute(command: DiffThisCommand, args: readonly unknown[]): Promise<void> {
     if (this.#disposed) return;
-    // The editor context menu passes the resource Uri; it carries nothing the command needs.
-    if (args.length > 1 || (args.length === 1 && !(args[0] instanceof vscode.Uri))) {
+    // The title toolbar passes the editor group in addition to the resource URI.
+    const titleAction = command === "inspectLeft" || command === "compareSelectionWithLeft" || command === "swapSides";
+    const group = args.at(-1);
+    const fromTitle = titleAction && typeof group === "object" && group !== null &&
+      "groupId" in group && Number.isInteger(group.groupId) && Object.keys(group).length === 1;
+    const inputs = fromTitle ? args.slice(0, -1) : args;
+    if (inputs.length > 1 || (inputs.length === 1 && !(inputs[0] instanceof vscode.Uri))) {
       this.#warn("invalid-command-arguments");
       return;
     }
@@ -99,9 +104,14 @@ export class DiffThisController implements vscode.Disposable {
     }
   }
 
+  #setLeft(id: string | undefined): void {
+    this.#leftSnapshotId = id;
+    void vscode.commands.executeCommand("setContext", "diffThis.hasLeft", Boolean(id));
+  }
+
   #clearLeft(): void {
     if (this.#leftSnapshotId) this.#store.remove(this.#leftSnapshotId);
-    this.#leftSnapshotId = undefined;
+    this.#setLeft(undefined);
     this.#scheduleCleanup();
     this.#statusMessage?.dispose();
     this.#statusMessage = vscode.window.setStatusBarMessage("Diff This: Left capture cleared.", 2_000);
@@ -111,11 +121,18 @@ export class DiffThisController implements vscode.Disposable {
     const snapshot = this.#leftSnapshotId ? this.#store.get(this.#leftSnapshotId) : undefined;
     if (!snapshot) { this.#warn("missing-left"); return; }
     const size = new TextEncoder().encode(snapshot.text).byteLength;
-    const choice = await vscode.window.showInformationMessage(
-      `${snapshot.label} · ${size.toLocaleString()} UTF-8 bytes · Captured ${new Date(snapshot.createdAt).toLocaleString()}`,
-      "Clear Capture",
-    );
-    if (choice === "Clear Capture") this.#clearLeft();
+    const editor = vscode.window.activeTextEditor;
+    const canCompare = editor?.selections.some((selection) => !selection.isEmpty);
+    const choice = await vscode.window.showQuickPick([
+      ...(canCompare ? [{ label: "Compare with Current Selection", compare: true }] : []),
+      { label: "Clear Capture", description: "Keep open comparisons", compare: false },
+    ], {
+      title: snapshot.label,
+      placeHolder: `${size.toLocaleString()} UTF-8 bytes · Captured ${new Date(snapshot.createdAt).toLocaleString()}`,
+    });
+    if (!choice) return;
+    if (!choice.compare) this.#clearLeft();
+    else if (editor === vscode.window.activeTextEditor) await this.#compareSelectionWithLeft();
   }
 
   #visibleEditors(): vscode.TextEditor[] {
@@ -164,11 +181,15 @@ export class DiffThisController implements vscode.Disposable {
     const tab = await this.#openComparison(inputs[0], inputs[1], temporary);
     if (temporary && tab) {
       this.#temporary = { tab, ...origin };
-      this.#updateTemporaryContext();
+      this.#updateEditorContext();
     }
   }
 
-  #updateTemporaryContext(): void {
+  #updateEditorContext(): void {
+    const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+    const comparison = !this.#disposed && input instanceof vscode.TabInputTextDiff
+      && this.#provider.snapshotId(input.original) && this.#provider.snapshotId(input.modified);
+    void vscode.commands.executeCommand("setContext", "diffThis.comparisonActive", Boolean(comparison));
     const tabs = vscode.window.tabGroups.all.flatMap((group) => group.tabs);
     if (this.#temporary && !tabs.some((tab) => sameDiffTab(tab, this.#temporary?.tab))) this.#temporary = undefined;
     void vscode.commands.executeCommand("setContext", "diffThis.temporaryActive", Boolean(this.#temporary && sameDiffTab(vscode.window.tabGroups.activeTabGroup.activeTab, this.#temporary.tab)));
@@ -180,12 +201,12 @@ export class DiffThisController implements vscode.Disposable {
     const liveTab = vscode.window.tabGroups.all.flatMap((group) => group.tabs).find((tab) => sameDiffTab(tab, temporary.tab));
     if (!liveTab) {
       this.#temporary = undefined;
-      this.#updateTemporaryContext();
+      this.#updateEditorContext();
       return;
     }
     if (!await vscode.window.tabGroups.close(liveTab, true)) return;
     this.#temporary = undefined;
-    this.#updateTemporaryContext();
+    this.#updateEditorContext();
     if (!temporary.source.isClosed) {
       const editor = await vscode.window.showTextDocument(temporary.source, { viewColumn: temporary.column, preserveFocus: false });
       editor.selections = temporary.selections.map((selection) => new vscode.Selection(
@@ -213,7 +234,7 @@ export class DiffThisController implements vscode.Disposable {
     if (!replacement) return;
     if (temporary) this.#temporary = { ...temporary, tab: replacement };
     await vscode.window.tabGroups.close(tab, true);
-    this.#updateTemporaryContext();
+    this.#updateEditorContext();
   }
 
   async #compareSelectionWithClipboard(): Promise<void> {
@@ -261,16 +282,20 @@ export class DiffThisController implements vscode.Disposable {
       this.#warn("snapshot-capacity");
       return;
     }
-    this.#leftSnapshotId = created.snapshots[0].id;
+    this.#setLeft(created.snapshots[0].id);
     this.#scheduleCleanup();
     this.#statusMessage?.dispose();
-    this.#statusMessage = vscode.window.setStatusBarMessage("Diff This: Left selection captured.", 2_000);
+    const name = selected.documentLabel.replaceAll("$(", "\\$(");
+    this.#statusMessage = vscode.window.setStatusBarMessage(
+      `Diff This: Captured ${name} on the left. Select text to compare.`,
+      4_000,
+    );
   }
 
   async #compareSelectionWithLeft(): Promise<void> {
     const left = this.#leftSnapshotId ? this.#store.get(this.#leftSnapshotId) : undefined;
     if (!left) {
-      this.#leftSnapshotId = undefined;
+      this.#setLeft(undefined);
       this.#warn("missing-left");
       return;
     }
@@ -523,7 +548,7 @@ export class DiffThisController implements vscode.Disposable {
         for (const uri of tabUris(tab)) if (!shown.has(uri.toString())) this.#releaseKey(uri.toString());
       }
     }
-    this.#updateTemporaryContext();
+    this.#updateEditorContext();
   }
 
   #releaseKey(key: string): void {
